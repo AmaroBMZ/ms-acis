@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-acis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-acis_dev_password}
+      POSTGRES_DB: acis_auth
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - acis_postgres:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acis -d acis_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  auth-users:
+    build: ./auth-users
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/acis_auth
+      DB_USER: ${POSTGRES_USER:-acis}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-acis_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-acis-local-development-signing-key-change-before-deployment-2026}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8081"
+    restart: unless-stopped
+
+  ot-gestion:
+    build: ./ot-gestion
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/acis_ot
+      DB_USER: ${POSTGRES_USER:-acis}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-acis_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-acis-local-development-signing-key-change-before-deployment-2026}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8082"
+    restart: unless-stopped
+
+  terain-photo:
+    build: ./terain-photo
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/acis_intervenciones
+      DB_USER: ${POSTGRES_USER:-acis}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-acis_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-acis-local-development-signing-key-change-before-deployment-2026}
+      OT_GESTION_URL: http://ot-gestion:8082
+      EVIDENCIAS_DIR: /app/uploads/evidencias
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ot-gestion:
+        condition: service_started
+    volumes:
+      - ./terain-photo/uploads/evidencias:/app/uploads/evidencias
+    expose:
+      - "8083"
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    environment:
+      SERVER_PORT: 8080
+      AUTH_USERS_URL: http://auth-users:8081
+      OT_GESTION_URL: http://ot-gestion:8082
+      TERAIN_PHOTO_URL: http://terain-photo:8083
+      JWT_SECRET: ${JWT_SECRET:-acis-local-development-signing-key-change-before-deployment-2026}
+    depends_on:
+      - auth-users
+      - ot-gestion
+      - terain-photo
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  acis_postgres:
