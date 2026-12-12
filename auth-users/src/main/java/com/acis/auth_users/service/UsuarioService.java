@@ -3,10 +3,12 @@ package com.acis.auth_users.service;
 import com.acis.auth_users.dto.ActualizarUsuarioAdminDto;
 import com.acis.auth_users.dto.MensajeResponseDto;
 import com.acis.auth_users.dto.ModificarPerfilDto;
+import com.acis.auth_users.dto.PerfilResponseDto;
 import com.acis.auth_users.dto.UsuarioResponseDto;
 import com.acis.auth_users.model.Rol;
 import com.acis.auth_users.model.Usuario;
 import com.acis.auth_users.repository.UsuarioRepository;
+import com.acis.auth_users.security.JwtUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -28,10 +30,12 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
     }
 
     /**
@@ -108,7 +112,7 @@ public class UsuarioService {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new MensajeResponseDto(HttpStatus.UNAUTHORIZED.value(), "Usuario no autenticado"));
         }
-        return ResponseEntity.ok(UsuarioResponseDto.fromEntity(usuario));
+        return ResponseEntity.ok(PerfilResponseDto.fromEntity(usuario, jwtUtil.generarToken(usuario)));
     }
 
     /**
@@ -160,7 +164,7 @@ public class UsuarioService {
         }
 
         Usuario actualizado = usuarioRepository.save(usuario);
-        return ResponseEntity.ok(UsuarioResponseDto.fromEntity(actualizado));
+        return ResponseEntity.ok(PerfilResponseDto.fromEntity(actualizado, jwtUtil.generarToken(actualizado)));
     }
 
     /**

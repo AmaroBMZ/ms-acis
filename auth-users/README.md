@@ -1,19 +1,25 @@
 # auth-users
 
-Microservicio de autenticación y gestión de usuarios ACIS (Spring Boot 3, Java 21, Spring Security, JWT stateless y Spring Data JPA). Ejecuta localmente con H2 en memoria en el puerto `8081`.
+Microservicio de autenticación y gestión de usuarios ACIS (Spring Boot 3, Java 21, Spring Security, JWT stateless y Spring Data JPA). En ejecución usa PostgreSQL en el puerto `8081`; H2 queda solo para las pruebas.
 
 ## Ejecutar
 
 ```powershell
+$env:DB_URL = 'jdbc:postgresql://localhost:5432/acis_auth'
+$env:DB_USER = 'acis'
+$env:DB_PASSWORD = 'acis_dev_password'
+$env:SMTP_HOST = 'localhost'
+$env:SMTP_PORT = '1025'
 $env:JWT_SECRET = 'una-clave-local-de-al-menos-32-caracteres'
 ./mvnw.cmd spring-boot:run
 ```
 
 `JWT_SECRET` debe tener al menos 32 bytes. El valor predeterminado del proyecto sirve solo para desarrollo local y debe reemplazarse en cualquier despliegue.
+Antes de ejecutarlo manualmente, inicia PostgreSQL y Mailpit desde la raíz de `ms-acis` con `docker compose up -d postgres mailpit`. Si ejecutas también `auth-users` en Compose, su host SMTP es `mailpit` en lugar de `localhost`.
 
 ## Usuarios de prueba
 
-Las cuentas se insertan en H2 al iniciar si la tabla de usuarios está vacía. Todas las claves se almacenan con BCrypt.
+Las cuentas demo se insertan en PostgreSQL al iniciar si la tabla de usuarios está vacía. H2 se usa solo en las pruebas. Todas las claves se almacenan con BCrypt.
 
 | Rol | Correo | RUT | Clave local |
 |---|---|---|---|
@@ -44,9 +50,19 @@ Todas las rutas usan JSON. Salvo login, registro y recuperación/restablecimient
 
 Respuestas incluyen estados HTTP claros (`400` datos inválidos, `401` autenticación/token no válido, `403` permisos insuficientes, `404` inexistente, `409` duplicados). Roles disponibles: `ADMINISTRADOR`, `PLANIFICADOR`, `TECNICO`, `CLIENTE`.
 
-## Recuperación de clave: integración pendiente
+## Recuperación de clave y SMTP local
 
-La API genera un token aleatorio con vencimiento de 30 minutos y `restablecer-clave` lo consume una sola vez. Para completar el flujo real debe integrarse un proveedor de notificaciones que entregue ese token al correo verificado del usuario. Por seguridad, el endpoint no retorna el token ni lo registra en logs; hasta integrar el proveedor, la recuperación queda iniciada pero el usuario no recibe el token.
+La API genera un token aleatorio con vencimiento de 30 minutos y `restablecer-clave` lo consume una sola vez. El token se envía por SMTP y nunca se retorna en el endpoint ni se registra en logs. En Docker Compose, Mailpit captura los correos de desarrollo y su bandeja se abre en `http://localhost:8025`.
+
+Para reconstruir solo el servicio de autenticación y el receptor local de correo:
+
+```powershell
+docker compose up -d --build mailpit auth-users
+```
+
+`auth-users` usa `SMTP_HOST=mailpit` y `SMTP_PORT=1025` dentro de la red de Compose. Para un despliegue real, configura un SMTP de salida y un remitente verificado.
+
+`GET/PUT /api/usuarios/perfil` devuelve también un JWT renovado. La app debe sustituir el token de sesión después de cambiar el correo para seguir autenticándose con el nuevo identificador.
 
 ## Permisos
 

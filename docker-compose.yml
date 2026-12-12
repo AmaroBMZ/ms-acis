@@ -1,4 +1,11 @@
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -25,7 +32,11 @@ services:
       DB_USER: ${POSTGRES_USER:-acis}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-acis_dev_password}
       JWT_SECRET: ${JWT_SECRET:-acis-local-development-signing-key-change-before-deployment-2026}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
     depends_on:
+      mailpit:
+        condition: service_started
       postgres:
         condition: service_healthy
     expose:

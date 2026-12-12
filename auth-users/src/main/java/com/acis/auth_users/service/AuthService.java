@@ -37,13 +37,16 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final NotificadorRecuperacionCorreo notificadorRecuperacion;
 
     public AuthService(UsuarioRepository usuarioRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil) {
+                       JwtUtil jwtUtil,
+                       NotificadorRecuperacionCorreo notificadorRecuperacion) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.notificadorRecuperacion = notificadorRecuperacion;
     }
 
     /**
@@ -235,9 +238,7 @@ public class AuthService {
                 usuario.setResetToken(tokenRecuperacion);
                 usuario.setResetTokenExpiracion(LocalDateTime.now().plusMinutes(30));
                 usuarioRepository.save(usuario);
-
-                // El token debe entregarse mediante un canal verificado (correo/SMS)
-                // al integrar el proveedor de notificaciones. No se expone en la API.
+                notificadorRecuperacion.enviar(usuario.getEmail(), usuario.getNombre(), tokenRecuperacion);
             }
         }
 
