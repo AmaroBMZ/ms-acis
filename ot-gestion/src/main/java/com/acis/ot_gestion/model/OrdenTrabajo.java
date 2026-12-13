@@ -7,6 +7,7 @@ public class OrdenTrabajo {
  @Column(name="codigo_ot",nullable=false,unique=true) private String codigoOt;
  @Column(nullable=false) private String clienteCorreo;
  @Column(nullable=false) private String local;
+ private String ubicacionLocal;
  @Column(nullable=false) private String equipo;
  @Column(nullable=false,length=2000) private String descripcion;
  @Column(nullable=false) private String fechaProgramada;
@@ -22,6 +23,7 @@ public class OrdenTrabajo {
  public Long getId(){return id;} public String getCodigoOt(){return codigoOt;} public void setCodigoOt(String v){codigoOt=v;}
  public String getClienteCorreo(){return clienteCorreo;} public void setClienteCorreo(String v){clienteCorreo=v;}
  public String getLocal(){return local;} public void setLocal(String v){local=v;} public String getEquipo(){return equipo;} public void setEquipo(String v){equipo=v;}
+ public String getUbicacionLocal(){return ubicacionLocal;} public void setUbicacionLocal(String v){ubicacionLocal=v;}
  public String getDescripcion(){return descripcion;} public void setDescripcion(String v){descripcion=v;} public String getFechaProgramada(){return fechaProgramada;} public void setFechaProgramada(String v){fechaProgramada=v;}
  public TipoOt getTipo(){return tipo;} public void setTipo(TipoOt v){tipo=v;} public PrioridadOt getPrioridad(){return prioridad;} public void setPrioridad(PrioridadOt v){prioridad=v;}
  public EstadoOt getEstado(){return estado;} public void setEstado(EstadoOt v){estado=v;} public String getTecnicoAsignado(){return tecnicoAsignado;} public void setTecnicoAsignado(String v){tecnicoAsignado=v;}

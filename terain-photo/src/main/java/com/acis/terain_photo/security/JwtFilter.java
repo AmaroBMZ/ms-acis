@@ -31,6 +31,9 @@ public class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        String method = request.getMethod();
+        String path = request.getRequestURI();
+        log.info("Solicitud recibida en terain-photo: {} {}", method, path);
         String authorization = request.getHeader("Authorization");
         if (authorization != null && authorization.startsWith("Bearer ")) {
             try {
@@ -50,6 +53,10 @@ public class JwtFilter extends OncePerRequestFilter {
                 SecurityContextHolder.clearContext();
             }
         }
-        chain.doFilter(request, response);
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            log.info("Respuesta de terain-photo: {} {} -> HTTP {}", method, path, response.getStatus());
+        }
     }
 }

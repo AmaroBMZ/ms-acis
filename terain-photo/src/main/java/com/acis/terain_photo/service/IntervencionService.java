@@ -2,6 +2,8 @@ package com.acis.terain_photo.service;
 
 import com.acis.terain_photo.model.Intervencion;
 import com.acis.terain_photo.repository.IntervencionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -13,6 +15,7 @@ import java.util.Map;
 
 @Service
 public class IntervencionService {
+    private static final Logger log = LoggerFactory.getLogger(IntervencionService.class);
     private final IntervencionRepository repo;
     private final RestClient ordenes;
 
@@ -24,11 +27,13 @@ public class IntervencionService {
     public Intervencion checkIn(String code, String geo, String email, String auth) {
         String estado = verificarAsignacion(code, email, auth);
         if (!"ACEPTADA".equals(estado)) {
+            log.warn("Check-in rechazado para {}: estado remoto {}", code, estado);
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La OT debe estar aceptada antes del check-in");
         }
         var intervencion = repo.findByCodigoOt(code).orElseGet(Intervencion::new);
         if (intervencion.getCheckIn() != null) {
+            log.warn("Check-in duplicado para {}", code);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Check-in ya registrado");
         }
         intervencion.setCodigoOt(code);
@@ -49,10 +54,12 @@ public class IntervencionService {
                                 String materiales, String email, String auth) {
         String estado = verificarAsignacion(code, email, auth);
         if (!"EN_VISITA".equals(estado)) {
+            log.warn("Informe rechazado para {}: estado remoto {}", code, estado);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La OT no está en visita");
         }
         var intervencion = obtenerPropia(code, email);
         if (intervencion.getCheckIn() == null) {
+            log.warn("Informe rechazado para {}: falta el check-in", code);
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Registra check-in antes del informe");
         }
@@ -90,11 +97,14 @@ public class IntervencionService {
             }
             return String.valueOf(orden.get("estado"));
         } catch (org.springframework.web.client.HttpClientErrorException error) {
+            log.warn("ot-gestion rechazó validar {}: HTTP {}, {}", code, error.getStatusCode(),
+                    error.getResponseBodyAsString());
             throw new ResponseStatusException(error.getStatusCode(),
                     "ot-gestion rechazó la operación");
         } catch (ResponseStatusException error) {
             throw error;
         } catch (Exception error) {
+            log.error("No se pudo validar {} en ot-gestion", code, error);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo validar la OT en ot-gestion");
         }
@@ -107,6 +117,7 @@ public class IntervencionService {
         } catch (org.springframework.web.client.HttpClientErrorException error) {
             throw new ResponseStatusException(error.getStatusCode(), "No tienes acceso a la evidencia");
         } catch (Exception error) {
+            log.error("No se pudo validar el acceso a la evidencia de {}", code, error);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo validar el acceso a la OT");
         }
@@ -143,6 +154,7 @@ public class IntervencionService {
                     .header("Authorization", auth)
                     .body(Map.of("estado", estado)).retrieve().toBodilessEntity();
         } catch (Exception error) {
+            log.error("ot-gestion rechazó el cambio de estado {} a {}", code, estado, error);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo actualizar el estado en ot-gestion");
         }
@@ -153,9 +165,12 @@ public class IntervencionService {
             ordenes.put().uri("/api/ordenes/{code}/intervencion", code)
                     .header("Authorization", auth).body(datos).retrieve().toBodilessEntity();
         } catch (org.springframework.web.client.HttpClientErrorException error) {
+            log.warn("ot-gestion rechazó actualizar intervención {}: HTTP {}, {}", code,
+                    error.getStatusCode(), error.getResponseBodyAsString());
             throw new ResponseStatusException(error.getStatusCode(),
                     "ot-gestion rechazó la actualización de la intervención");
         } catch (Exception error) {
+            log.error("No se pudo sincronizar intervención {} con ot-gestion", code, error);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "No se pudo sincronizar la intervención con ot-gestion");
         }

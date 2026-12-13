@@ -147,6 +147,7 @@ public class OrdenTrabajoService {
     private void copiarDatos(OrdenTrabajo orden, OrdenRequest request) {
         orden.setClienteCorreo(request.clienteCorreo().trim().toLowerCase());
         orden.setLocal(request.local().trim());
+        orden.setUbicacionLocal(request.ubicacionLocal().trim());
         orden.setEquipo(request.equipo().trim());
         orden.setDescripcion(request.descripcion().trim());
         orden.setFechaProgramada(request.fechaProgramada().trim());
