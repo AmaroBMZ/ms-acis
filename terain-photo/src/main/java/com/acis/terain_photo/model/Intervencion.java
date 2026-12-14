@@ -12,6 +12,7 @@ public class Intervencion {
     @Column(nullable = false, unique = true)
     private String codigoOt;
     private String tecnicoEmail;
+    private String finalizadaPor;
     private String checkIn, ubicacionCheckIn, checkOut;
     @Column(length = 3000)
     private String diagnostico, actividad, materiales;
@@ -37,6 +38,9 @@ public class Intervencion {
     public void setTecnicoEmail(String x) {
         tecnicoEmail = x;
     }
+
+    public String getFinalizadaPor() { return finalizadaPor; }
+    public void setFinalizadaPor(String x) { finalizadaPor = x; }
 
     public String getCheckIn() {
         return checkIn;

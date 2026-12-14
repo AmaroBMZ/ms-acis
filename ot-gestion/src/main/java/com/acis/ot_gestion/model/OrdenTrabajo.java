@@ -1,4 +1,5 @@
 package com.acis.ot_gestion.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
 @Entity @Table(name="ordenes_trabajo", uniqueConstraints=@UniqueConstraint(columnNames="codigo_ot"))
@@ -15,6 +16,11 @@ public class OrdenTrabajo {
  @Enumerated(EnumType.STRING) @Column(nullable=false) private PrioridadOt prioridad;
  @Enumerated(EnumType.STRING) @Column(nullable=false) private EstadoOt estado=EstadoOt.CREADA;
  private String tecnicoAsignado;
+ @ManyToOne(fetch=FetchType.EAGER) @JoinColumn(name="equipo_trabajo_id") @JsonIgnore private EquipoTrabajo equipoTrabajo;
+ @Column(name="equipo_trabajo_nombre_snapshot") private String equipoTrabajoNombreSnapshot;
+ @Column(name="tecnicos_equipo_snapshot", length=3000) private String tecnicosEquipoSnapshot;
+ private String checkInPor;
+ private String finalizadaPor;
  private String checkIn, ubicacionCheckIn, checkOut;
  @Column(length=3000) private String diagnostico, actividad, materiales, observacionCliente, respuestaTecnico;
  private String fechaConformidad, fotoEvidencia;
@@ -27,6 +33,19 @@ public class OrdenTrabajo {
  public String getDescripcion(){return descripcion;} public void setDescripcion(String v){descripcion=v;} public String getFechaProgramada(){return fechaProgramada;} public void setFechaProgramada(String v){fechaProgramada=v;}
  public TipoOt getTipo(){return tipo;} public void setTipo(TipoOt v){tipo=v;} public PrioridadOt getPrioridad(){return prioridad;} public void setPrioridad(PrioridadOt v){prioridad=v;}
  public EstadoOt getEstado(){return estado;} public void setEstado(EstadoOt v){estado=v;} public String getTecnicoAsignado(){return tecnicoAsignado;} public void setTecnicoAsignado(String v){tecnicoAsignado=v;}
+ public EquipoTrabajo getEquipoTrabajo(){return equipoTrabajo;} public void setEquipoTrabajo(EquipoTrabajo v){equipoTrabajo=v;}
+ @Transient public Long getEquipoTrabajoId(){return equipoTrabajo==null?null:equipoTrabajo.getId();}
+ @Transient public String getEquipoTrabajoNombre(){return equipoTrabajoNombreSnapshot!=null&&!equipoTrabajoNombreSnapshot.isBlank()?equipoTrabajoNombreSnapshot:(equipoTrabajo==null?null:equipoTrabajo.getNombre());}
+ @Transient public java.util.Set<String> getTecnicosEquipo(){
+  if(tecnicosEquipoSnapshot!=null&&!tecnicosEquipoSnapshot.isBlank()) return new java.util.LinkedHashSet<>(java.util.Arrays.asList(tecnicosEquipoSnapshot.split("\\|")));
+  return equipoTrabajo==null?java.util.Set.of():equipoTrabajo.getTecnicoCorreos();
+ }
+ public void guardarSnapshotEquipo(EquipoTrabajo equipo){
+  equipoTrabajoNombreSnapshot=equipo==null?null:equipo.getNombre();
+  tecnicosEquipoSnapshot=equipo==null?null:String.join("|",equipo.getTecnicoCorreos());
+ }
+ public String getCheckInPor(){return checkInPor;} public void setCheckInPor(String v){checkInPor=v;}
+ public String getFinalizadaPor(){return finalizadaPor;} public void setFinalizadaPor(String v){finalizadaPor=v;}
  public String getCheckIn(){return checkIn;} public void setCheckIn(String v){checkIn=v;} public String getUbicacionCheckIn(){return ubicacionCheckIn;} public void setUbicacionCheckIn(String v){ubicacionCheckIn=v;}
  public String getCheckOut(){return checkOut;} public void setCheckOut(String v){checkOut=v;} public String getDiagnostico(){return diagnostico;} public void setDiagnostico(String v){diagnostico=v;}
  public String getActividad(){return actividad;} public void setActividad(String v){actividad=v;} public String getMateriales(){return materiales;} public void setMateriales(String v){materiales=v;}

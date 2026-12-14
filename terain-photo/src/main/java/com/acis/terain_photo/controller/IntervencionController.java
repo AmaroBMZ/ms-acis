@@ -43,7 +43,7 @@ public class IntervencionController {
         if (!"EN_VISITA".equals(service.verificarAsignacionParaFoto(codigoOt, a.getName(), auth)))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,
                     "La OT no está en visita");
-        var i = service.obtenerPropia(codigoOt, a.getName());
+        var i = service.obtenerParaIntegrante(codigoOt, a.getName(), auth);
         var name = storage.guardar(file);
         i.setFotoEvidencia(name);
         var guardada = service.save(i);

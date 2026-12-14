@@ -7,5 +7,7 @@ public record IntervencionUpdateRequest(
         String diagnostico,
         String actividad,
         String materiales,
-        String fotoEvidencia) {
+        String fotoEvidencia,
+        String checkInPor,
+        String finalizadaPor) {
 }

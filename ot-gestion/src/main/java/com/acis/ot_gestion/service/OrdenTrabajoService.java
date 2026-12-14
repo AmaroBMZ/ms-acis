@@ -5,7 +5,9 @@ import com.acis.ot_gestion.dto.OrdenRequest;
 import com.acis.ot_gestion.model.EstadoOt;
 import com.acis.ot_gestion.model.OrdenTrabajo;
 import com.acis.ot_gestion.repository.OrdenTrabajoRepository;
+import com.acis.ot_gestion.repository.EquipoTrabajoRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -16,9 +18,16 @@ import java.util.Objects;
 @Service
 public class OrdenTrabajoService {
     private final OrdenTrabajoRepository repo;
+    private final EquipoTrabajoRepository equipos;
+
+    @Autowired
+    public OrdenTrabajoService(OrdenTrabajoRepository repo, EquipoTrabajoRepository equipos) {
+        this.repo = repo;
+        this.equipos = equipos;
+    }
 
     public OrdenTrabajoService(OrdenTrabajoRepository repo) {
-        this.repo = repo;
+        this(repo, null);
     }
 
     public List<OrdenTrabajo> listar(String correo, String rol, EstadoOt estado) {
@@ -27,7 +36,7 @@ public class OrdenTrabajoService {
                     .filter(o -> estado == null || o.getEstado() == estado).toList();
         }
         if ("TECNICO".equals(rol)) {
-            return repo.findByTecnicoAsignadoIgnoreCase(correo).stream()
+            return repo.findAll().stream().filter(o -> pertenece(o, correo))
                     .filter(o -> estado == null || o.getEstado() == estado).toList();
         }
         return estado == null ? repo.findAll() : repo.findByEstado(estado);
@@ -44,7 +53,7 @@ public class OrdenTrabajoService {
         var orden = new OrdenTrabajo();
         orden.setCodigoOt(siguienteCodigo());
         copiarDatos(orden, request);
-        orden.setEstado(orden.getTecnicoAsignado() == null || orden.getTecnicoAsignado().isBlank()
+        orden.setEstado(orden.getEquipoTrabajo() == null && (orden.getTecnicoAsignado() == null || orden.getTecnicoAsignado().isBlank())
                 ? EstadoOt.CREADA : EstadoOt.ASIGNADA);
         return repo.save(orden);
     }
@@ -58,7 +67,7 @@ public class OrdenTrabajoService {
         }
         copiarDatos(orden, request);
         if (orden.getEstado() == EstadoOt.CREADA
-                && orden.getTecnicoAsignado() != null && !orden.getTecnicoAsignado().isBlank()) {
+                && (orden.getEquipoTrabajo() != null || orden.getTecnicoAsignado() != null && !orden.getTecnicoAsignado().isBlank())) {
             orden.setEstado(EstadoOt.ASIGNADA);
         }
         return repo.save(orden);
@@ -73,6 +82,7 @@ public class OrdenTrabajoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Correo del técnico requerido");
         }
         orden.setTecnicoAsignado(tecnico.trim().toLowerCase());
+        orden.setEquipoTrabajo(null);
         orden.setEstado(EstadoOt.ASIGNADA);
         return repo.save(orden);
     }
@@ -108,8 +118,7 @@ public class OrdenTrabajoService {
     public OrdenTrabajo actualizarIntervencion(String code, String correo, String rol,
                                                 IntervencionUpdateRequest request) {
         var orden = porCodigo(code);
-        if (!"TECNICO".equals(rol) || orden.getTecnicoAsignado() == null
-                || !orden.getTecnicoAsignado().equalsIgnoreCase(correo)) {
+        if (!"TECNICO".equals(rol) || !pertenece(orden, correo)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La OT no está asignada a este técnico");
         }
         if (orden.getEstado() != EstadoOt.EN_VISITA && orden.getEstado() != EstadoOt.PENDIENTE_CONFORMIDAD) {
@@ -122,6 +131,8 @@ public class OrdenTrabajoService {
         if (request.actividad() != null) orden.setActividad(request.actividad());
         if (request.materiales() != null) orden.setMateriales(request.materiales());
         if (request.fotoEvidencia() != null) orden.setFotoEvidencia(request.fotoEvidencia());
+        if (request.checkIn() != null) orden.setCheckInPor(correo);
+        if (request.checkOut() != null) orden.setFinalizadaPor(correo);
         return repo.save(orden);
     }
 
@@ -153,7 +164,16 @@ public class OrdenTrabajoService {
         orden.setFechaProgramada(request.fechaProgramada().trim());
         orden.setTipo(request.tipo());
         orden.setPrioridad(request.prioridad());
-        if (request.tecnicoAsignado() != null) {
+        if (request.equipoTrabajoId() != null) {
+            if (equipos == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Gestión de equipos no disponible");
+            var equipo = equipos.findById(request.equipoTrabajoId()).orElseThrow(
+                    () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Equipo de trabajo no encontrado"));
+            orden.setEquipoTrabajo(equipo);
+            orden.guardarSnapshotEquipo(equipo);
+            orden.setTecnicoAsignado(null);
+        } else if (request.tecnicoAsignado() != null) {
+            orden.setEquipoTrabajo(null);
+            orden.guardarSnapshotEquipo(null);
             orden.setTecnicoAsignado(request.tecnicoAsignado().trim().toLowerCase());
         }
     }
@@ -162,9 +182,13 @@ public class OrdenTrabajoService {
         if ("CLIENTE".equals(rol) && !orden.getClienteCorreo().equalsIgnoreCase(correo)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sin acceso a esta OT");
         }
-        if ("TECNICO".equals(rol) && (orden.getTecnicoAsignado() == null
-                || !orden.getTecnicoAsignado().equalsIgnoreCase(correo))) {
+        if ("TECNICO".equals(rol) && !pertenece(orden, correo)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sin acceso a esta OT");
         }
+    }
+
+    private boolean pertenece(OrdenTrabajo orden, String correo) {
+        if (orden.getTecnicosEquipo().stream().anyMatch(c -> c.equalsIgnoreCase(correo))) return true;
+        return orden.getTecnicoAsignado() != null && orden.getTecnicoAsignado().equalsIgnoreCase(correo);
     }
 }

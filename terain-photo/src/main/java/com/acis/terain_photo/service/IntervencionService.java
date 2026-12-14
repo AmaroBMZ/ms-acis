@@ -46,6 +46,7 @@ public class IntervencionService {
         Map<String, Object> datos = new HashMap<>();
         datos.put("checkIn", guardada.getCheckIn());
         datos.put("ubicacionCheckIn", geo == null ? "" : geo);
+        datos.put("checkInPor", email);
         actualizarDatosOrden(code, auth, datos);
         return guardada;
     }
@@ -57,7 +58,7 @@ public class IntervencionService {
             log.warn("Informe rechazado para {}: estado remoto {}", code, estado);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La OT no está en visita");
         }
-        var intervencion = obtenerPropia(code, email);
+        var intervencion = obtenerParaIntegrante(code, email, auth);
         if (intervencion.getCheckIn() == null) {
             log.warn("Informe rechazado para {}: falta el check-in", code);
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -67,6 +68,7 @@ public class IntervencionService {
         intervencion.setActividad(actividad.trim());
         intervencion.setMateriales(materiales == null ? "" : materiales.trim());
         intervencion.setCheckOut(OffsetDateTime.now().toString());
+        intervencion.setFinalizadaPor(email);
 
         actualizarEstado(code, "PENDIENTE_CONFORMIDAD", auth);
         var guardada = repo.save(intervencion);
@@ -75,6 +77,7 @@ public class IntervencionService {
         datos.put("diagnostico", guardada.getDiagnostico());
         datos.put("actividad", guardada.getActividad());
         datos.put("materiales", guardada.getMateriales());
+        datos.put("finalizadaPor", email);
         actualizarDatosOrden(code, auth, datos);
         return guardada;
     }
@@ -91,7 +94,12 @@ public class IntervencionService {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Respuesta vacía de ot-gestion");
             }
-            if (!email.equalsIgnoreCase(String.valueOf(orden.get("tecnicoAsignado")))) {
+            boolean asignado = email.equalsIgnoreCase(String.valueOf(orden.get("tecnicoAsignado")));
+            Object miembros = orden.get("tecnicosEquipo");
+            if (miembros instanceof Iterable<?> lista) {
+                for (Object miembro : lista) asignado |= email.equalsIgnoreCase(String.valueOf(miembro));
+            }
+            if (!asignado) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "La OT no está asignada a este técnico");
             }
@@ -137,11 +145,19 @@ public class IntervencionService {
         var intervencion = repo.findByCodigoOt(code).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Intervención no encontrada"));
-        if (!email.equalsIgnoreCase(intervencion.getTecnicoEmail())) {
+        if (!email.equalsIgnoreCase(intervencion.getTecnicoEmail())
+                && !email.equalsIgnoreCase(intervencion.getFinalizadaPor())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "La intervención pertenece a otro técnico");
         }
         return intervencion;
+    }
+
+    /** Devuelve el informe compartido únicamente después de validar la pertenencia actual a la OT. */
+    public Intervencion obtenerParaIntegrante(String code, String email, String auth) {
+        verificarAsignacion(code, email, auth);
+        return repo.findByCodigoOt(code).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Intervención no encontrada"));
     }
 
     public Intervencion save(Intervencion intervencion) {
