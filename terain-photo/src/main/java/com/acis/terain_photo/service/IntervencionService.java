@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Guarda una intervención por OT y publica sus datos en ot-gestion para la consulta de los roles autorizados. */
 @Service
 public class IntervencionService {
     private static final Logger log = LoggerFactory.getLogger(IntervencionService.class);
@@ -24,68 +25,69 @@ public class IntervencionService {
         this.ordenes = ordenesRestClient;
     }
 
-    public Intervencion checkIn(String code, String geo, String email, String auth) {
+    public Intervencion checkIn(String code, String geo, String email, String auth, String fechaEvento) {
         String estado = verificarAsignacion(code, email, auth);
-        if (!"ACEPTADA".equals(estado)) {
-            log.warn("Check-in rechazado para {}: estado remoto {}", code, estado);
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La OT debe estar aceptada antes del check-in");
-        }
         var intervencion = repo.findByCodigoOt(code).orElseGet(Intervencion::new);
-        if (intervencion.getCheckIn() != null) {
-            log.warn("Check-in duplicado para {}", code);
+        boolean reintento = intervencion.getCheckIn() != null
+                && email.equalsIgnoreCase(intervencion.getTecnicoEmail());
+        if (!"ACEPTADA".equals(estado) && !("EN_VISITA".equals(estado) && reintento)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La OT debe estar aceptada antes del check-in");
+        }
+        if (intervencion.getCheckIn() != null && !reintento) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Check-in ya registrado");
         }
-        intervencion.setCodigoOt(code);
-        intervencion.setTecnicoEmail(email);
-        intervencion.setCheckIn(OffsetDateTime.now().toString());
-        intervencion.setUbicacionCheckIn(geo);
-
-        actualizarEstado(code, "EN_VISITA", auth);
-        var guardada = repo.save(intervencion);
+        if (!reintento) {
+            intervencion.setCodigoOt(code);
+            intervencion.setTecnicoEmail(email);
+            intervencion.setCheckIn(fechaValidada(fechaEvento));
+            intervencion.setUbicacionCheckIn(geo);
+            intervencion = repo.save(intervencion);
+        }
         Map<String, Object> datos = new HashMap<>();
-        datos.put("checkIn", guardada.getCheckIn());
-        datos.put("ubicacionCheckIn", geo == null ? "" : geo);
+        datos.put("estadoDestino", "EN_VISITA");
+        datos.put("checkIn", intervencion.getCheckIn());
+        datos.put("ubicacionCheckIn", intervencion.getUbicacionCheckIn() == null ? "" : intervencion.getUbicacionCheckIn());
         datos.put("checkInPor", email);
         actualizarDatosOrden(code, auth, datos);
-        return guardada;
+        return intervencion;
     }
 
     public Intervencion informe(String code, String diagnostico, String actividad,
-                                String materiales, String email, String auth) {
+            String materiales, String email, String auth, String fechaEvento) {
         String estado = verificarAsignacion(code, email, auth);
-        if (!"EN_VISITA".equals(estado)) {
-            log.warn("Informe rechazado para {}: estado remoto {}", code, estado);
+        var intervencion = obtenerParaIntegrante(code, email, auth);
+        boolean reintento = intervencion.getCheckOut() != null && email.equalsIgnoreCase(intervencion.getFinalizadaPor())
+                && diagnostico.trim().equals(intervencion.getDiagnostico())
+                && actividad.trim().equals(intervencion.getActividad());
+        if (!"EN_VISITA".equals(estado) && !("PENDIENTE_CONFORMIDAD".equals(estado) && reintento)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La OT no está en visita");
         }
-        var intervencion = obtenerParaIntegrante(code, email, auth);
         if (intervencion.getCheckIn() == null) {
-            log.warn("Informe rechazado para {}: falta el check-in", code);
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Registra check-in antes del informe");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Registra check-in antes del informe");
         }
-        intervencion.setDiagnostico(diagnostico.trim());
-        intervencion.setActividad(actividad.trim());
-        intervencion.setMateriales(materiales == null ? "" : materiales.trim());
-        intervencion.setCheckOut(OffsetDateTime.now().toString());
-        intervencion.setFinalizadaPor(email);
-
-        actualizarEstado(code, "PENDIENTE_CONFORMIDAD", auth);
-        var guardada = repo.save(intervencion);
+        if (!reintento) {
+            intervencion.setDiagnostico(diagnostico.trim());
+            intervencion.setActividad(actividad.trim());
+            intervencion.setMateriales(materiales == null ? "" : materiales.trim());
+            intervencion.setCheckOut(fechaValidada(fechaEvento));
+            intervencion.setFinalizadaPor(email);
+            intervencion = repo.save(intervencion);
+        }
         Map<String, Object> datos = new HashMap<>();
-        datos.put("checkOut", guardada.getCheckOut());
-        datos.put("diagnostico", guardada.getDiagnostico());
-        datos.put("actividad", guardada.getActividad());
-        datos.put("materiales", guardada.getMateriales());
+        datos.put("estadoDestino", "PENDIENTE_CONFORMIDAD");
+        datos.put("checkOut", intervencion.getCheckOut());
+        datos.put("diagnostico", intervencion.getDiagnostico());
+        datos.put("actividad", intervencion.getActividad());
+        datos.put("materiales", intervencion.getMateriales());
         datos.put("finalizadaPor", email);
         actualizarDatosOrden(code, auth, datos);
-        return guardada;
+        return intervencion;
     }
-
     public void actualizarFotoEnOrdenes(String code, String nombre, String auth) {
         actualizarDatosOrden(code, auth, Map.of("fotoEvidencia", nombre));
     }
 
+    /** Consulta en ot-gestion el estado y la asignación vigentes antes de modificar la intervención. */
     private String verificarAsignacion(String code, String email, String auth) {
         try {
             Map<?, ?> orden = ordenes.get().uri("/api/ordenes/{code}", code)
@@ -162,6 +164,20 @@ public class IntervencionService {
 
     public Intervencion save(Intervencion intervencion) {
         return repo.save(intervencion);
+    }
+
+    // Conserva la hora declarada por el dispositivo para eventos sin conexión.
+    private String fechaValidada(String fecha) {
+        if (fecha == null || fecha.isBlank()) return OffsetDateTime.now().toString();
+        try {
+            var evento = OffsetDateTime.parse(fecha);
+            if (evento.isAfter(OffsetDateTime.now().plusMinutes(5))) {
+                throw new IllegalArgumentException("Fecha futura");
+            }
+            return evento.toString();
+        } catch (RuntimeException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fecha de evento inválida");
+        }
     }
 
     private void actualizarEstado(String code, String estado, String auth) {

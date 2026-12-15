@@ -14,6 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/** Representa un concepto persistente o un estado del dominio. */
 @Entity
 @Table(name = "equipos_trabajo", uniqueConstraints = @UniqueConstraint(name = "uk_equipo_trabajo_nombre", columnNames = "nombre"))
 public class EquipoTrabajo {

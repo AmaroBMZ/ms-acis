@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.util.List;
 
+/** Establece la identidad autenticada a partir del token recibido. */
 @Component
 public class JwtFilter extends OncePerRequestFilter {
     private final SecretKey key;

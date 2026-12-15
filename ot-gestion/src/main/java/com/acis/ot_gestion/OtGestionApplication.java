@@ -1,3 +1,4 @@
+// Arranca el servicio de gestión de órdenes y equipos.
 package com.acis.ot_gestion;
 
 import org.springframework.boot.SpringApplication;

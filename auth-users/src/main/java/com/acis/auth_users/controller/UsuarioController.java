@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Expone la consulta y actualización de perfiles y cuentas. */
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {

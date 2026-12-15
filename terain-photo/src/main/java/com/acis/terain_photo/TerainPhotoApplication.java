@@ -1,3 +1,4 @@
+// Arranca el servicio de intervenciones y fotografías.
 package com.acis.terain_photo;
 
 import org.springframework.boot.SpringApplication;

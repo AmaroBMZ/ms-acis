@@ -15,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/** Integra la autenticación JWT con Spring Security. */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 

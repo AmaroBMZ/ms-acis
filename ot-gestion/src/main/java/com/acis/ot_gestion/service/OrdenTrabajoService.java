@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 
+/** Aplica las reglas de visibilidad, asignación y cambio de estado de las órdenes. */
 @Service
 public class OrdenTrabajoService {
     private final OrdenTrabajoRepository repo;
@@ -48,7 +49,7 @@ public class OrdenTrabajoService {
         return orden;
     }
 
-    /** Las órdenes con técnico elegido nacen asignadas y disponibles para el técnico. */
+    /** La OT nace asignada si la solicitud identifica a un técnico o a un equipo de trabajo. */
     public OrdenTrabajo crear(OrdenRequest request) {
         var orden = new OrdenTrabajo();
         orden.setCodigoOt(siguienteCodigo());
@@ -58,7 +59,7 @@ public class OrdenTrabajoService {
         return repo.save(orden);
     }
 
-    /** Editar una orden creada con técnico elegido la deja lista para que el técnico la inicie. */
+    /** Permite editar órdenes creadas o asignadas. Añadir una asignación a una OT creada la deja disponible para aceptación. */
     public OrdenTrabajo actualizar(String code, OrdenRequest request) {
         var orden = buscar(code, "", "ADMINISTRADOR");
         if (orden.getEstado() != EstadoOt.CREADA && orden.getEstado() != EstadoOt.ASIGNADA) {
@@ -91,6 +92,7 @@ public class OrdenTrabajoService {
                                       String comentario, String respuestaTecnico) {
         var orden = buscar(code, correo, rol);
         EstadoOt actual = orden.getEstado();
+        // La pertenencia se comprueba al buscar la OT. Aquí se valida qué rol puede dar el siguiente paso desde su estado actual.
         boolean permitida = switch (actual) {
             case CREADA -> (nuevo == EstadoOt.ASIGNADA && "PLANIFICADOR".equals(rol))
                     || (nuevo == EstadoOt.ACEPTADA && "TECNICO".equals(rol));
@@ -114,12 +116,24 @@ public class OrdenTrabajoService {
         return repo.save(orden);
     }
 
-    /** Copia el informe de terain-photo a la misma OT que consulta la aplicación y Postman. */
+    /** Copia a la OT los campos que envía terain-photo. Un campo nulo deja intacto el dato registrado en una llamada anterior. */
     public OrdenTrabajo actualizarIntervencion(String code, String correo, String rol,
                                                 IntervencionUpdateRequest request) {
         var orden = porCodigo(code);
         if (!"TECNICO".equals(rol) || !pertenece(orden, correo)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La OT no está asignada a este técnico");
+        }
+        if (request.estadoDestino() != null) {
+            boolean inicio = "EN_VISITA".equals(request.estadoDestino());
+            boolean fin = "PENDIENTE_CONFORMIDAD".equals(request.estadoDestino());
+            if ((!inicio && !fin)
+                    || (inicio && orden.getEstado() != EstadoOt.ACEPTADA && orden.getEstado() != EstadoOt.EN_VISITA)
+                    || (fin && orden.getEstado() != EstadoOt.EN_VISITA && orden.getEstado() != EstadoOt.PENDIENTE_CONFORMIDAD)
+                    || (inicio && request.checkIn() == null)
+                    || (fin && (request.checkOut() == null || request.diagnostico() == null || request.actividad() == null))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Transición de intervención inválida");
+            }
+            orden.setEstado(inicio ? EstadoOt.EN_VISITA : EstadoOt.PENDIENTE_CONFORMIDAD);
         }
         if (orden.getEstado() != EstadoOt.EN_VISITA && orden.getEstado() != EstadoOt.PENDIENTE_CONFORMIDAD) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La OT no está en una etapa de intervención");
@@ -169,6 +183,7 @@ public class OrdenTrabajoService {
             var equipo = equipos.findById(request.equipoTrabajoId()).orElseThrow(
                     () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Equipo de trabajo no encontrado"));
             orden.setEquipoTrabajo(equipo);
+            // Guarda nombre e integrantes en la OT para conservar la asignación histórica cuando cambie el equipo.
             orden.guardarSnapshotEquipo(equipo);
             orden.setTecnicoAsignado(null);
         } else if (request.tecnicoAsignado() != null) {

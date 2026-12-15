@@ -2,6 +2,7 @@ package com.acis.auth_users.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
+/** Define los datos intercambiados y validados en la API. */
 public class RecuperarClaveDto {
 
     @NotBlank(message = "El identificador (correo o RUT) es requerido")

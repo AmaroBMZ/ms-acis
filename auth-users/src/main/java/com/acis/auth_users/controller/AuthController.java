@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Expone el acceso, registro y recuperación de cuentas. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

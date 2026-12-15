@@ -5,6 +5,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+/** Envía las instrucciones de recuperación por correo. */
 @Service
 public class NotificadorRecuperacionCorreo {
     private final JavaMailSender mailSender;

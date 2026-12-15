@@ -4,6 +4,7 @@ import com.acis.auth_users.model.Rol;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 
+/** Define los datos intercambiados y validados en la API. */
 public class ActualizarUsuarioAdminDto {
 
     @Size(max = 100, message = "El nombre no puede exceder 100 caracteres")

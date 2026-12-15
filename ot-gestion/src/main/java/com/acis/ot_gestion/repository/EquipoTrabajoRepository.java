@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/** Define el acceso de Spring Data a la entidad persistida. */
 public interface EquipoTrabajoRepository extends JpaRepository<EquipoTrabajo, Long> {
     boolean existsByNombreIgnoreCase(String nombre);
     @Query("select distinct e from EquipoTrabajo e join e.tecnicoCorreos t where lower(t) = lower(:correo)")

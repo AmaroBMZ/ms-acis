@@ -1,4 +1,5 @@
 package com.acis.auth_users.service;
+// Verifica la notificación de recuperación por correo.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.SimpleMailMessage;

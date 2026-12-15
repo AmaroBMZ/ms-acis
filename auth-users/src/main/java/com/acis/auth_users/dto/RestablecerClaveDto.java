@@ -3,6 +3,7 @@ package com.acis.auth_users.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** Define los datos intercambiados y validados en la API. */
 public class RestablecerClaveDto {
 
     @NotBlank(message = "El token de recuperación es requerido")

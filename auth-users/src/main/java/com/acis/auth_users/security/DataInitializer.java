@@ -9,6 +9,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+/** Inicializa los datos de demostración cuando corresponde. */
 @Component
 public class DataInitializer implements CommandLineRunner {
 

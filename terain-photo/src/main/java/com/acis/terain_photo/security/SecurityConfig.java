@@ -9,6 +9,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/** Autentica cada solicitud con JWT. El despacho interno de errores conserva la respuesta HTTP original. */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {

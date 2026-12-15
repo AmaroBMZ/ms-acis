@@ -11,12 +11,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.Map;
+/** Configura las reglas de acceso y los filtros de seguridad. */
 @Configuration @EnableMethodSecurity
 public class SecurityConfig {
  private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
  @Bean SecurityFilterChain chain(HttpSecurity http, JwtFilter jwt, ObjectMapper mapper) throws Exception {
   return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->a.anyRequest().authenticated())
+   .authorizeHttpRequests(a->a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+       .anyRequest().authenticated())
    .exceptionHandling(e->e.accessDeniedHandler((request,response,exception)->{
     var auth=SecurityContextHolder.getContext().getAuthentication();
     String roles=auth==null?"sin autenticación":auth.getAuthorities().toString();

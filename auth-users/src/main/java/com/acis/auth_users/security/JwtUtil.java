@@ -17,6 +17,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Genera y valida tokens JWT del backend. */
 @Component
 public class JwtUtil {
 

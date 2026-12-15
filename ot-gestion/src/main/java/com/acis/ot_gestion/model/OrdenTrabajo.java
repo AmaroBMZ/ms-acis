@@ -2,6 +2,7 @@ package com.acis.ot_gestion.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
+/** Guarda los datos de la orden, su asignación y las marcas de terreno que consulta la app. */
 @Entity @Table(name="ordenes_trabajo", uniqueConstraints=@UniqueConstraint(columnNames="codigo_ot"))
 public class OrdenTrabajo {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
@@ -36,6 +37,7 @@ public class OrdenTrabajo {
  public EquipoTrabajo getEquipoTrabajo(){return equipoTrabajo;} public void setEquipoTrabajo(EquipoTrabajo v){equipoTrabajo=v;}
  @Transient public Long getEquipoTrabajoId(){return equipoTrabajo==null?null:equipoTrabajo.getId();}
  @Transient public String getEquipoTrabajoNombre(){return equipoTrabajoNombreSnapshot!=null&&!equipoTrabajoNombreSnapshot.isBlank()?equipoTrabajoNombreSnapshot:(equipoTrabajo==null?null:equipoTrabajo.getNombre());}
+ /** Las órdenes antiguas que carecen de una copia de los integrantes usan el equipo vinculado. */
  @Transient public java.util.Set<String> getTecnicosEquipo(){
   if(tecnicosEquipoSnapshot!=null&&!tecnicosEquipoSnapshot.isBlank()) return new java.util.LinkedHashSet<>(java.util.Arrays.asList(tecnicosEquipoSnapshot.split("\\|")));
   return equipoTrabajo==null?java.util.Set.of():equipoTrabajo.getTecnicoCorreos();

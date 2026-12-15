@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Responde cuando la identidad carece de permisos. */
 @Component
 public class JwtAccessDeniedHandler implements AccessDeniedHandler {
 

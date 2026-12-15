@@ -2,6 +2,7 @@ package com.acis.auth_users.dto;
 
 import com.acis.auth_users.model.Rol;
 
+/** Define los datos intercambiados y validados en la API. */
 public class LoginResponseDto {
 
     private String token;

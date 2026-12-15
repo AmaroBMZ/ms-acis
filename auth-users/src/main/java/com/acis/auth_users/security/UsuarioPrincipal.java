@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.Collections;
 
+/** Representa la identidad autenticada en Spring Security. */
 public class UsuarioPrincipal implements UserDetails {
 
     private final Long id;

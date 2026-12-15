@@ -1,3 +1,4 @@
+// Arranca el gateway de entrada a los microservicios.
 package com.acis.gateway;
 
 import org.springframework.boot.SpringApplication;

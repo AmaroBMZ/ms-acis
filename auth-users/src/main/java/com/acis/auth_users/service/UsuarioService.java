@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/** Aplica las reglas de gestión de cuentas antes de persistirlas. */
 @Service
 public class UsuarioService {
 
@@ -128,40 +129,28 @@ public class UsuarioService {
                     .body(new MensajeResponseDto(HttpStatus.UNAUTHORIZED.value(), "Usuario no autenticado"));
         }
 
-        // Actualizar nombre
-        if (dto.getNombre() != null && !dto.getNombre().trim().isEmpty()) {
-            usuario.setNombre(dto.getNombre().trim());
+        // Valida todos los cambios antes de modificar la entidad administrada.
+        String nuevoEmail = dto.getEmail() == null ? "" : dto.getEmail().trim().toLowerCase();
+        if (!nuevoEmail.isEmpty() && !nuevoEmail.equalsIgnoreCase(usuario.getEmail())
+                && usuarioRepository.existsByEmailIgnoreCaseAndIdNot(nuevoEmail, usuario.getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new MensajeResponseDto(HttpStatus.CONFLICT.value(), "El correo ya se encuentra en uso por otro usuario"));
         }
-
-        // Actualizar correo
-        if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) {
-            String nuevoEmail = dto.getEmail().trim().toLowerCase();
-            if (!nuevoEmail.equalsIgnoreCase(usuario.getEmail())) {
-                if (usuarioRepository.existsByEmailIgnoreCaseAndIdNot(nuevoEmail, usuario.getId())) {
-                    return ResponseEntity.status(HttpStatus.CONFLICT)
-                            .body(new MensajeResponseDto(HttpStatus.CONFLICT.value(), "El correo ya se encuentra en uso por otro usuario"));
-                }
-                usuario.setEmail(nuevoEmail);
-            }
-        }
-
-        // Cambio de contraseña
-        if (dto.getNuevaClave() != null && !dto.getNuevaClave().trim().isEmpty()) {
-            if (dto.getClaveActual() == null || dto.getClaveActual().trim().isEmpty()) {
+        String nuevaClave = dto.getNuevaClave();
+        if (nuevaClave != null && !nuevaClave.trim().isEmpty()) {
+            if (dto.getClaveActual() == null || dto.getClaveActual().trim().isEmpty()
+                    || !passwordEncoder.matches(dto.getClaveActual(), usuario.getClave())) {
                 return ResponseEntity.badRequest()
-                        .body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(), "Debe ingresar su contraseña actual para establecer una nueva"));
+                        .body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(), "La contraseña actual es obligatoria y debe ser correcta"));
             }
-            if (!passwordEncoder.matches(dto.getClaveActual(), usuario.getClave())) {
-                return ResponseEntity.badRequest()
-                        .body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(), "La contraseña actual no es correcta"));
-            }
-            if (dto.getNuevaClave().trim().length() < 6) {
+            if (nuevaClave.trim().length() < 6) {
                 return ResponseEntity.badRequest()
                         .body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(), "La nueva contraseña debe tener al menos 6 caracteres"));
             }
-            usuario.setClave(passwordEncoder.encode(dto.getNuevaClave().trim()));
-            logger.info("Contraseña actualizada por el propio usuario: {}", usuario.getEmail());
         }
+        if (dto.getNombre() != null && !dto.getNombre().trim().isEmpty()) usuario.setNombre(dto.getNombre().trim());
+        if (!nuevoEmail.isEmpty()) usuario.setEmail(nuevoEmail);
+        if (nuevaClave != null && !nuevaClave.trim().isEmpty()) usuario.setClave(passwordEncoder.encode(nuevaClave.trim()));
 
         Usuario actualizado = usuarioRepository.save(usuario);
         return ResponseEntity.ok(PerfilResponseDto.fromEntity(actualizado, jwtUtil.generarToken(actualizado)));
@@ -219,6 +208,26 @@ public class UsuarioService {
         }
 
         Usuario target = targetOpt.get();
+        // Valida todas las restricciones antes de modificar la entidad administrada.
+        if (target.getId().equals(usuarioAutenticado.getId()) && Boolean.FALSE.equals(dto.getActivo())) {
+            return ResponseEntity.badRequest().body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(),
+                    "Un administrador no puede desactivar su propia cuenta"));
+        }
+        if (dto.getNuevaClave() != null && !dto.getNuevaClave().trim().isEmpty()
+                && dto.getNuevaClave().trim().length() < 6) {
+            return ResponseEntity.badRequest().body(new MensajeResponseDto(HttpStatus.BAD_REQUEST.value(),
+                    "La contraseña debe tener al menos 6 caracteres"));
+        }
+        if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()
+                && usuarioRepository.existsByEmailIgnoreCaseAndIdNot(dto.getEmail().trim().toLowerCase(), id)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new MensajeResponseDto(HttpStatus.CONFLICT.value(),
+                    "El correo ya está registrado en otro usuario"));
+        }
+        if (dto.getRut() != null && !dto.getRut().trim().isEmpty()
+                && usuarioRepository.existsByRutIgnoreCaseAndIdNot(AuthService.normalizarRut(dto.getRut().trim()), id)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new MensajeResponseDto(HttpStatus.CONFLICT.value(),
+                    "El RUT ya está registrado en otro usuario"));
+        }
 
         if (dto.getNombre() != null && !dto.getNombre().trim().isEmpty()) {
             target.setNombre(dto.getNombre().trim());

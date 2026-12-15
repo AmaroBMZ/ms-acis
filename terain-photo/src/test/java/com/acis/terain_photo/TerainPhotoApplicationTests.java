@@ -1,4 +1,5 @@
 package com.acis.terain_photo;
+// Comprueba el arranque del servicio de intervenciones.
 
 import jakarta.servlet.DispatcherType;
 import org.junit.jupiter.api.Test;

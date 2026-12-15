@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.Files;
 
+/** Recibe las acciones de terreno y sirve las fotos de evidencias a quienes tienen acceso a su orden. */
 @RestController
 @RequestMapping("/api/intervenciones")
 public class IntervencionController {
@@ -26,14 +27,14 @@ public class IntervencionController {
     @PreAuthorize("hasRole('TECNICO')")
     public Object checkIn(@Valid @RequestBody CheckInRequest r, Authentication a,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String auth) {
-        return service.checkIn(r.codigoOt(), r.ubicacionCheckIn(), a.getName(), auth);
+        return service.checkIn(r.codigoOt(), r.ubicacionCheckIn(), a.getName(), auth, r.fechaEvento());
     }
 
     @PostMapping("/informe")
     @PreAuthorize("hasRole('TECNICO')")
     public Object informe(@Valid @RequestBody InformeRequest r, Authentication a,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String auth) {
-        return service.informe(r.codigoOt(), r.diagnostico(), r.actividad(), r.materiales(), a.getName(), auth);
+        return service.informe(r.codigoOt(), r.diagnostico(), r.actividad(), r.materiales(), a.getName(), auth, r.fechaEvento());
     }
 
     @PostMapping(value = "/{codigoOt}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -56,6 +57,7 @@ public class IntervencionController {
     public ResponseEntity<Resource> foto(@PathVariable String nombreFoto, Authentication a,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String auth) {
         var i = service.porFoto(nombreFoto);
+        // El nombre del archivo identifica la evidencia. El permiso de lectura viene de la OT asociada.
         service.validarAccesoLectura(i.getCodigoOt(), auth);
         var p = storage.resolver(nombreFoto);
         try {

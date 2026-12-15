@@ -1,3 +1,4 @@
+// Arranca el servicio de autenticación y cuentas.
 package com.acis.auth_users;
 
 import org.springframework.boot.SpringApplication;

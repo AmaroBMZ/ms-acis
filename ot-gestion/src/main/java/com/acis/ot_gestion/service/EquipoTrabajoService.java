@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/** Mantiene la pertenencia de los técnicos y aplica las reglas de edición mientras haya órdenes abiertas. */
 @Service
 public class EquipoTrabajoService {
     private final EquipoTrabajoRepository equipos;
@@ -68,7 +69,7 @@ public class EquipoTrabajoService {
         actual.setTecnicoCorreos(miembros);
         var actualizado = equipos.save(actual);
         if (tieneOrdenesAbiertas) {
-            // Las altas amplían el acceso a las OTs activas; las bajas siguen bloqueadas para no perder acceso.
+            // Las órdenes abiertas reciben el nombre y los integrantes actualizados. Las cerradas conservan su copia histórica.
             ordenes.findByEquipoTrabajo_IdAndEstadoNot(id, EstadoOt.CERRADA).forEach(orden -> {
                 orden.guardarSnapshotEquipo(actualizado);
                 ordenes.save(orden);
@@ -85,6 +86,7 @@ public class EquipoTrabajoService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Reasigna o cierra las órdenes abiertas antes de eliminar el equipo");
         }
+        // Desvincula las órdenes cerradas antes de borrar el equipo. La copia histórica queda en cada OT.
         ordenes.findByEquipoTrabajo_Id(id).forEach(orden -> {
             orden.setEquipoTrabajo(null);
             ordenes.save(orden);

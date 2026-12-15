@@ -1,6 +1,7 @@
 package com.acis.gateway.security;
 import io.jsonwebtoken.Jwts;import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;import org.springframework.cloud.gateway.filter.*;import org.springframework.core.Ordered;import org.springframework.http.*;import org.springframework.http.server.reactive.ServerHttpRequest;import org.springframework.stereotype.Component;import org.springframework.web.server.ServerWebExchange;import reactor.core.publisher.Mono;import javax.crypto.SecretKey;import java.nio.charset.StandardCharsets;import java.util.Set;
+/** Valida el JWT en las rutas protegidas y agrega el correo y rol al reenviar la solicitud. Los servicios aplican sus permisos de negocio. */
 @Component public class JwtGatewayFilter implements GlobalFilter, Ordered {
  private static final Set<String> PUBLIC=Set.of("/api/auth/login","/api/auth/register","/api/auth/recuperar-clave","/api/auth/restablecer-clave"); private final SecretKey key;
  public JwtGatewayFilter(@Value("${jwt.secret}") String secret){key=Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));}

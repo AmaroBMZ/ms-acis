@@ -4,6 +4,7 @@ import com.acis.auth_users.model.Rol;
 import com.acis.auth_users.model.Usuario;
 import java.time.LocalDateTime;
 
+/** Define los datos intercambiados y validados en la API. */
 public class UsuarioResponseDto {
 
     private Long id;

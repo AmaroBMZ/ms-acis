@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Responde a solicitudes que carecen de autenticación válida. */
 @Component
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 

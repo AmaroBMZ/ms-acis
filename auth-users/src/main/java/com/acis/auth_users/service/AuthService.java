@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/** Verifica credenciales y emite tokens de sesión. */
 @Service
 public class AuthService {
 
@@ -180,7 +181,7 @@ public class AuthService {
     }
 
     /**
-     * Valida la validez y vigencia de un token JWT.
+     * Comprueba la firma y vigencia del JWT, además del estado actual de la cuenta en la base de datos.
      */
     public ResponseEntity<?> validarToken(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -216,7 +217,7 @@ public class AuthService {
     }
 
     /**
-     * Solicita token temporal de recuperación de contraseña.
+     * Envía un token de 30 minutos cuando la cuenta está activa. La respuesta pública es la misma para cuentas activas, inactivas o desconocidas.
      */
     @Transactional
     public ResponseEntity<?> solicitarRecuperacionClave(RecuperarClaveDto dto) {
@@ -250,7 +251,7 @@ public class AuthService {
     }
 
     /**
-     * Restablece la contraseña utilizando el token temporal generado.
+     * Cambia la contraseña con un token vigente. Elimina el token al usarlo para evitar que se pueda reutilizar.
      */
     @Transactional
     public ResponseEntity<?> restablecerClave(RestablecerClaveDto dto) {

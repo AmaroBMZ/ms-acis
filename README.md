@@ -1,49 +1,48 @@
-# ACIS microservicios
+# ACIS · Microservicios
 
-Backend ACIS en Spring Boot 3 y Java 21. auth-users, ot-gestion y terain-photo usan bases PostgreSQL separadas; gateway expone el acceso de la aplicación en el puerto 8080.
-
-## Iniciar todo con Docker
-
-Desde esta carpeta ejecuta:
-
-    docker compose up --build
-
-La primera compilación puede tardar unos minutos. Espera a que los cuatro servicios indiquen que iniciaron. Docker crea un volumen persistente para PostgreSQL y tres bases: acis_auth, acis_ot y acis_intervenciones. Las tablas y usuarios de demostración se crean al arrancar cada servicio.
-
-Para detener los servicios sin borrar los datos:
-
-    docker compose down
-
-El gateway queda disponible en http://localhost:8080. En un emulador Android, el host del computador se alcanza como http://10.0.2.2:8080/; la variante debug de la app ya usa esa dirección. Para un teléfono físico, compila con la IP local del computador:
-
-    .\gradlew.bat assembleDebug -PACIS_DEBUG_API_BASE_URL=http://192.168.1.10:8080/
-
-Sustituye la IP por la dirección LAN del computador y permite conexiones entrantes al puerto 8080 en el firewall. La dirección de publicación de la app se configura separadamente con ACIS_RELEASE_API_BASE_URL.
-
-## Cuentas de demostración
-
-| Perfil | Correo | Clave |
-|---|---|---|
-| Administrador | admin@acis.cl | Admin123! |
-| Planificador | planificador@acis.cl | Planif123! |
-| Técnico | tecnico@acis.cl | Tecnico123! |
-| Cliente | cliente@acis.cl | Cliente123! |
-| Segundo cliente | cliente2@acis.cl | Cliente2_123! |
-
-Estas claves son únicamente para desarrollo. Cambia POSTGRES_PASSWORD y JWT_SECRET antes de un despliegue real. .env.example muestra las variables configurables; puedes copiarlo a .env para personalizar Compose.
+Backend de la [aplicación Android ACIS](https://github.com/AmaroBMZ/acis), desarrollado con Java y Spring Boot. PostgreSQL conserva las cuentas, órdenes e intervenciones en bases separadas.
 
 ## Servicios
 
-| Servicio | Puerto interno | Base de datos |
-|---|---:|---|
-| gateway | 8080 | — |
-| auth-users | 8081 | acis_auth |
-| ot-gestion | 8082 | acis_ot |
-| terain-photo | 8083 | acis_intervenciones |
-| PostgreSQL | 5432 | — |
+| Servicio | Función | Puerto interno |
+|---|---|---:|
+| gateway | Entrada HTTP y validación de sesión | 8080 |
+| auth-users | Acceso y administración de cuentas | 8081 |
+| ot-gestion | Órdenes y equipos de trabajo | 8082 |
+| terain-photo | Check-in, informe y fotografías | 8083 |
+| postgres | Bases acis_auth, acis_ot y acis_intervenciones | 5432 |
+| mailpit | Correo de recuperación en desarrollo | 8025 para la interfaz |
 
-Los servicios hablan entre sí mediante nombres DNS de Compose. PostgreSQL solo se requiere para el backend; la app conserva SQLite local como caché para borradores y uso sin conexión.
+## Ejecutar con Docker
 
-## Ejecución local sin Docker
+Desde esta carpeta ejecuta
 
-También puedes ejecutar PostgreSQL en Docker y lanzar los servicios desde sus carpetas con mvnw.cmd spring-boot:run. Configura DB_URL, DB_USER, DB_PASSWORD y la misma JWT_SECRET en los cuatro procesos; usa OT_GESTION_URL=http://localhost:8082 para terain-photo y las variables AUTH_USERS_URL, OT_GESTION_URL y TERAIN_PHOTO_URL para el gateway.
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose logs -f gateway
+```
+
+El gateway se expone en `http://localhost:8080/`. Mailpit se abre en `http://localhost:8025/`. Para detener los servicios y conservar los datos usa `docker compose down`. La opción `-v` elimina el volumen de la base.
+
+Para consultar órdenes en PostgreSQL
+
+```powershell
+docker compose exec postgres psql -U acis -d acis_ot
+```
+
+Las variables de desarrollo se pueden personalizar mediante `.env` a partir de `.env.example`. Cambia las contraseñas y el secreto JWT antes de publicar los servicios.
+
+## API y pruebas
+
+La aplicación documenta las rutas propias y las de Open-Meteo en su [README](https://github.com/AmaroBMZ/acis#endpoints). Las solicitudes protegidas usan un token Bearer. La autorización depende del rol y de la operación.
+
+Desde cada carpeta de servicio ejecuta
+
+```powershell
+.\mvnw.cmd test
+```
+
+El 15 de diciembre de 2026 pasaron 9 pruebas entre los cuatro módulos. Las pruebas automatizadas usan su configuración de prueba. Docker Compose utiliza PostgreSQL para la persistencia del backend.
+
+Los documentos auxiliares asociados a la aplicación y al backend se guardan localmente fuera de estos repositorios en `C:\Users\amaro\Desktop\acis documnetacion`.

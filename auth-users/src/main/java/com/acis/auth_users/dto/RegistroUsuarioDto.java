@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** Define los datos intercambiados y validados en la API. */
 public class RegistroUsuarioDto {
 
     @NotBlank(message = "El RUT es requerido")

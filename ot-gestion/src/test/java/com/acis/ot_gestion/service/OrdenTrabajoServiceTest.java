@@ -1,4 +1,5 @@
 package com.acis.ot_gestion.service;
+// Verifica las reglas de negocio de las órdenes.
 
 import com.acis.ot_gestion.model.EstadoOt;
 import com.acis.ot_gestion.model.OrdenTrabajo;

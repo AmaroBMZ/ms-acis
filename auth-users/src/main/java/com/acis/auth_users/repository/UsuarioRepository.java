@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/** Define el acceso de Spring Data a la entidad persistida. */
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 

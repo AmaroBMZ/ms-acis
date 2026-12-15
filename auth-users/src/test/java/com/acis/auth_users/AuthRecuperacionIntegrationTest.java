@@ -1,4 +1,5 @@
 package com.acis.auth_users;
+// Verifica la recuperación de clave y la actualización de perfil.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

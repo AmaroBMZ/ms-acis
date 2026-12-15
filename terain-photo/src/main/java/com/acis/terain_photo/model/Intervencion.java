@@ -3,6 +3,7 @@ package com.acis.terain_photo.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/** Representa un concepto persistente o un estado del dominio. */
 @Entity
 @Table(name = "intervenciones")
 public class Intervencion {
